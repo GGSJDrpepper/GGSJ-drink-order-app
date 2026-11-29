@@ -8,8 +8,7 @@
   const APPLICATIONS_CATEGORY_ID = "applications";
   const CAST_CATEGORY_ID = "cast-drink";
   const CAST_DRINK_PRICE = 1000;
-  const CAST_SHEET_ID = "16_UQYWtL1wGHUUuGfK6HbSsaG5sl7x9T_LOxIJWUbEU";
-  const CAST_ROSTER_RANGE = "AR19:BE49";
+  const CAST_ROSTER_URL = "https://ggpl-shinjuku-ring-deposit.netlify.app/api/ring-submit?view=cast-roster";
   const CAST_DAY_CUTOFF_HOUR = 6;
   // Update from the latest GGPL Shinjuku monthly shift roster.
   const GGPL_CAST_NAMES = [
@@ -363,49 +362,12 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
     };
   }
 
-  function rosterCell(row, index) {
-    return String(row?.c?.[index]?.f ?? row?.c?.[index]?.v ?? "").trim();
-  }
-
-  function rosterHour(value) {
-    const text = String(value || "").trim();
-    if (!text) return null;
-    const clock = text.match(/^(\d{1,2}):(\d{2})$/);
-    const parsed = clock
-      ? Number(clock[1]) + Number(clock[2]) / 60
-      : Number(text);
-    if (!Number.isFinite(parsed)) return null;
-    return parsed < CAST_DAY_CUTOFF_HOUR ? parsed + 24 : parsed;
-  }
-
-  function activeCastNames(rows, currentHour) {
-    return [...new Set(rows.map((row) => {
-      const changedStart = rosterHour(rosterCell(row, 0));
-      const changedEnd = rosterHour(rosterCell(row, 1));
-      const attendanceNote = rosterCell(row, 2);
-      const scheduledStart = rosterHour(rosterCell(row, 3));
-      const scheduledEnd = rosterHour(rosterCell(row, 4));
-      const name = rosterCell(row, 5);
-      const breakStart = rosterHour(rosterCell(row, 12));
-      const breakEnd = rosterHour(rosterCell(row, 13));
-      const start = changedStart ?? scheduledStart;
-      const end = changedEnd ?? scheduledEnd;
-
-      if (!name || start === null || end === null) return "";
-      if (attendanceNote && (changedStart === null || currentHour < changedStart)) return "";
-      if (currentHour < start || currentHour >= end) return "";
-      if (breakStart !== null && currentHour >= breakStart && (breakEnd === null || currentHour < breakEnd)) return "";
-      return name;
-    }).filter(Boolean))];
-  }
-
   function loadCastNames() {
     const requestId = ++state.castRosterRequest;
     const schedule = currentCastSchedule();
     const sheetName = schedule.sheetName;
-    const callbackName = `__castRoster${Date.now()}${Math.random().toString(36).slice(2)}`;
-    const script = document.createElement("script");
-    const timeout = window.setTimeout(() => finish(null), 10000);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
     let completed = false;
 
     state.castRosterLoading = true;
@@ -415,8 +377,7 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
 
     function cleanup() {
       window.clearTimeout(timeout);
-      script.remove();
-      delete window[callbackName];
+
     }
 
     function finish(response) {
@@ -426,8 +387,9 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
         cleanup();
         return;
       }
-      const responseOk = response?.status === "ok";
-      state.castNames = responseOk ? activeCastNames(response.table?.rows || [], schedule.currentHour) : [];
+      const responseOk = response?.ok === true && Array.isArray(response.names);
+      state.castNames = responseOk ? response.names : [];
+      if (responseOk) state.castRosterDate = response.sheetName;
       state.castRosterLoading = false;
       state.castRosterError = !responseOk;
       if (!state.castNames.includes(state.selectedCastName) && !GGPL_CAST_NAMES.includes(state.selectedCastName)) {
@@ -437,16 +399,10 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
       if (state.categoryId === CAST_CATEGORY_ID) renderMenu();
     }
 
-    window[callbackName] = finish;
-    script.onerror = () => finish(null);
-    const query = new URLSearchParams({
-      tqx: `out:json;responseHandler:${callbackName}`,
-      sheet: sheetName,
-      range: CAST_ROSTER_RANGE,
-      headers: "0",
-    });
-    script.src = `https://docs.google.com/spreadsheets/d/${CAST_SHEET_ID}/gviz/tq?${query}`;
-    document.head.append(script);
+    fetch(CAST_ROSTER_URL, { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then(finish)
+      .catch(() => finish(null));
   }
 
   function castCategory() {

@@ -27,8 +27,7 @@
     minute: "2-digit",
     hourCycle: "h23",
   });
-  const CAST_SHEET_ID = "16_UQYWtL1wGHUUuGfK6HbSsaG5sl7x9T_LOxIJWUbEU";
-  const CAST_ROSTER_RANGE = "AR19:BE49";
+  const CAST_ROSTER_URL = "https://ggpl-shinjuku-ring-deposit.netlify.app/api/ring-submit?view=cast-roster";
   const CAST_DAY_CUTOFF_HOUR = 6;
   const MONTHLY_CAST_ROSTERS = {
     month: "2026-10",
@@ -1153,32 +1152,6 @@
     };
   }
 
-  function receptionRosterCell(row, index) {
-    return String(row?.c?.[index]?.f ?? row?.c?.[index]?.v ?? "").trim();
-  }
-
-  function receptionRosterHour(value) {
-    const text = String(value || "").trim();
-    if (!text) return null;
-    const clock = text.match(/^(\d{1,2}):(\d{2})$/);
-    const parsed = clock ? Number(clock[1]) + Number(clock[2]) / 60 : Number(text);
-    if (!Number.isFinite(parsed)) return null;
-    return parsed < CAST_DAY_CUTOFF_HOUR ? parsed + 24 : parsed;
-  }
-
-  function attendedReceptionCastNames(rows, currentHour) {
-    return [...new Set(rows.map((row) => {
-      const changedStart = receptionRosterHour(receptionRosterCell(row, 0));
-      const attendanceNote = receptionRosterCell(row, 2);
-      const scheduledStart = receptionRosterHour(receptionRosterCell(row, 3));
-      const name = receptionRosterCell(row, 5);
-      const start = changedStart ?? scheduledStart;
-      if (!name || start === null || currentHour < start) return "";
-      if (attendanceNote && changedStart === null) return "";
-      return name;
-    }).filter(Boolean))];
-  }
-
   function isCurrentOperationalOrder(order) {
     const createdAt = new Date(order?.created_at || 0).getTime();
     const dayStart = currentReceptionCastSchedule().dayStartMs;
@@ -1469,9 +1442,8 @@
   function loadReceptionCastNames() {
     const requestId = ++state.receptionCastRosterRequest;
     const schedule = currentReceptionCastSchedule();
-    const callbackName = `__receptionCastRoster${Date.now()}${Math.random().toString(36).slice(2)}`;
-    const script = document.createElement("script");
-    const timeout = window.setTimeout(() => finish(null), 20000);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
     let completed = false;
 
     state.receptionCastRosterLoading = true;
@@ -1481,9 +1453,7 @@
 
     function cleanup() {
       window.clearTimeout(timeout);
-      script.remove();
-      window[callbackName] = () => {};
-      window.setTimeout(() => delete window[callbackName], 60000);
+
     }
 
     function finish(response) {
@@ -1493,10 +1463,9 @@
         cleanup();
         return;
       }
-      const responseOk = response?.status === "ok";
-      state.receptionCastNames = responseOk
-        ? attendedReceptionCastNames(response.table?.rows || [], schedule.currentHour)
-        : [];
+      const responseOk = response?.ok === true && Array.isArray(response.names);
+      state.receptionCastNames = responseOk ? response.names : [];
+      if (responseOk) state.receptionCastRosterDate = response.sheetName;
       state.receptionCastRosterLoading = false;
       state.receptionCastRosterError = !responseOk;
       state.receptionCastRosterLoaded = responseOk;
@@ -1504,16 +1473,10 @@
       renderReceptionCastPicker();
     }
 
-    window[callbackName] = finish;
-    script.onerror = () => finish(null);
-    const query = new URLSearchParams({
-      tqx: `out:json;responseHandler:${callbackName}`,
-      sheet: schedule.sheetName,
-      range: CAST_ROSTER_RANGE,
-      headers: "0",
-    });
-    script.src = `https://docs.google.com/spreadsheets/d/${CAST_SHEET_ID}/gviz/tq?${query}`;
-    document.head.append(script);
+    fetch(CAST_ROSTER_URL, { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then(finish)
+      .catch(() => finish(null));
   }
 
   function renderReceptionCastPicker() {
