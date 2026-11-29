@@ -4231,3 +4231,11 @@ dialog::backdrop {
     min-height: 58px;
   }
 }
+
+.app-shell[hidden], .staff-login[hidden] { display: none; }
+.staff-login { min-height: 100svh; display: grid; place-items: center; padding: 20px; }
+.staff-login form { width: min(100%, 420px); padding: 24px; background: white; border-radius: 16px; box-shadow: 0 8px 32px #17263820; }
+.staff-login input, .staff-login button { display: block; width: 100%; min-height: 46px; margin: 8px 0; border-radius: 8px; font: inherit; }
+.staff-login input { padding: 8px 12px; border: 1px solid #aab7c4; }
+.staff-login button { border: 0; background: #1b5da9; color: white; font-weight: 700; }
+.staff-login button:disabled { opacity: .55; }

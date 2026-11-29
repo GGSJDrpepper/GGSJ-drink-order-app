@@ -90,7 +90,9 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
       toast(t("menuSystemUnavailable"));
       return;
     }
-    state.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    state.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
     await loadMenu();
   }
 

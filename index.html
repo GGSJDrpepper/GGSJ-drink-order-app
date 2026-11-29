@@ -12,13 +12,21 @@
     <link rel="preload" as="audio" href="./sounds/bell-accent16-high.mp3">
     <link rel="preload" as="audio" href="./sounds/ramen-stall-entrance.mp3">
     <link rel="preload" as="audio" href="./sounds/nurse-call.mp3">
-    <link rel="stylesheet" href="./styles.css?v=2026112601">
+    <link rel="stylesheet" href="./styles.css?v=staff-auth-1">
     <script defer src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <script defer src="https://unpkg.com/lucide@latest"></script>
-    <script defer src="./app.js?v=2026113001"></script>
+    <script defer src="./app.js?v=staff-auth-1"></script>
   </head>
   <body>
-    <div class="app-shell">
+    <main id="staffLogin" class="staff-login">
+      <form id="staffLoginForm">
+        <h1>スタッフログイン</h1>
+        <label>パスワード <input id="staffPassword" type="password" autocomplete="current-password" required></label>
+        <p id="staffLoginStatus" role="status">ログイン状態を確認中…</p>
+        <button id="staffLoginButton" type="submit" disabled>ログイン</button>
+      </form>
+    </main>
+    <div class="app-shell" hidden>
       <header class="app-menu-bar">
         <div class="header-view-switcher" aria-label="画面切り替え">
           <div class="view-title-wrap">
@@ -38,6 +46,7 @@
             <span id="barOrderBadge" class="bar-order-badge" aria-label="未提供オーダー数" hidden></span>
           </button>
         </div>
+        <button id="staffSignOut" type="button" class="header-config-button" aria-label="ログアウト" title="ログアウト"><i data-lucide="log-out" aria-hidden="true"></i></button>
         <span id="syncBadge" class="sync-badge is-local">デモ同期</span>
         <button id="headerSoundPreviewButton" class="header-config-button" type="button" aria-label="通知音を試聴" title="通知音を試聴">
           <i data-lucide="bell-ring" aria-hidden="true"></i>
@@ -316,11 +325,11 @@
             <div class="sync-settings">
               <label>
                 <span>Supabase URL</span>
-                <input id="supabaseUrl" type="url" placeholder="https://xxxx.supabase.co">
+                <input id="supabaseUrl" readonly type="url" placeholder="https://xxxx.supabase.co">
               </label>
               <label>
                 <span>Supabase anon key</span>
-                <input id="supabaseAnonKey" type="password" placeholder="public anon key">
+                <input id="supabaseAnonKey" readonly type="password" placeholder="public anon key">
               </label>
               <button id="clearConfig" class="button button-quiet" type="button">
                 <i data-lucide="refresh-cw" aria-hidden="true"></i>

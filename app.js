@@ -299,7 +299,91 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
-  document.addEventListener("DOMContentLoaded", init);
+  const STAFF_LOGIN_EMAIL = "drink-staff@example.com";
+  let staffClient;
+
+  document.addEventListener("DOMContentLoaded", initializeStaffLogin);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) location.reload();
+  });
+
+  async function initializeStaffLogin() {
+    const form = $("#staffLoginForm");
+    const password = $("#staffPassword");
+    const status = $("#staffLoginStatus");
+    const button = $("#staffLoginButton");
+    if (!window.supabase) {
+      status.textContent = "ログインサービスを読み込めません。画面を開き直してください。";
+      return;
+    }
+    const client = window.supabase.createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY, {
+      auth: { storageKey: "ggpl-drink-staff-session-v1" },
+    });
+    let active = false;
+
+    async function openStaffApp(session) {
+      if (!session) return false;
+      const { data, error } = await client.rpc("is_drink_staff");
+      if (error) throw error;
+      if (data !== true) {
+        await client.auth.signOut({ scope: "local" });
+        return false;
+      }
+      staffClient = client;
+      active = true;
+      await init();
+      if (!active) return false;
+      $("#staffLogin").hidden = true;
+      $(".app-shell").hidden = false;
+      window.lucide?.createIcons();
+      return true;
+    }
+
+    client.auth.onAuthStateChange((event) => {
+      if (!active || event !== "SIGNED_OUT") return;
+      active = false;
+      $(".app-shell").hidden = true;
+      location.reload();
+    });
+    $("#staffSignOut").addEventListener("click", async () => {
+      if (!window.confirm("この端末からログアウトしますか？")) return;
+      const { error } = await client.auth.signOut({ scope: "local" });
+      if (error) toast("ログアウトできませんでした。もう一度お試しください。");
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      status.textContent = "ログイン中…";
+      try {
+        const { data, error } = await client.auth.signInWithPassword({
+          email: STAFF_LOGIN_EMAIL,
+          password: password.value,
+        });
+        if (error || !await openStaffApp(data.session)) {
+          status.textContent = "ログインできませんでした。パスワードを確認してください。";
+        }
+      } catch (error) {
+        console.error(error);
+        status.textContent = "スタッフ権限を確認できません。時間をおいてお試しください。";
+      } finally {
+        password.value = "";
+        button.disabled = false;
+      }
+    });
+
+    try {
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      if (await openStaffApp(data.session)) return;
+      status.textContent = "";
+    } catch (error) {
+      console.error(error);
+      status.textContent = "ログイン状態を確認できません。再ログインしてください。";
+    }
+    button.disabled = false;
+  }
 
   async function init() {
     localStorage.removeItem(SOUND_PREVIEWED_KEY);
@@ -2630,7 +2714,7 @@
     }
 
     try {
-      state.supabase = window.supabase.createClient(config.url, config.anonKey);
+      state.supabase = staffClient;
       state.realtimeChannel = state.supabase
         .channel("drink_relay_changes")
         .on(
@@ -4063,18 +4147,7 @@
   }
 
   function readConfig() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || "null");
-      return {
-        url: saved?.url || DEFAULT_SUPABASE_URL,
-        anonKey: saved?.anonKey || DEFAULT_SUPABASE_ANON_KEY,
-      };
-    } catch {
-      return {
-        url: DEFAULT_SUPABASE_URL,
-        anonKey: DEFAULT_SUPABASE_ANON_KEY,
-      };
-    }
+    return { url: DEFAULT_SUPABASE_URL, anonKey: DEFAULT_SUPABASE_ANON_KEY };
   }
 
   function readMenuSettings() {
