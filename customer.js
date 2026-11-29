@@ -10,13 +10,6 @@
   const CAST_DRINK_PRICE = 1000;
   const CAST_ROSTER_URL = "https://script.google.com/macros/s/AKfycbzu1tL1BXSywd8-gsGr804Gs-r--F2Ke8Nf9W33Al2eSQvJkDcBCgeaccmD5pkb3b3A8Q/exec";
   const CAST_DAY_CUTOFF_HOUR = 6;
-  // Update from the latest GGPL Shinjuku monthly shift roster.
-  const GGPL_CAST_NAMES = [
-    "またん", "アルム", "りこ", "ZIN", "てあめ", "ドクペ", "かいとねこ", "でく",
-    "くろすけ", "わこ", "キサラ", "セナ", "さわ", "なぎさ", "はく", "にこ",
-    "ゆめ", "しぇな", "ねる", "のの", "こにゃ", "しずく", "美玲", "のっち",
-    "さとる", "如月", "あお", "みず", "たいき", "しょーた", "けんま", "チヅル",
-  ];
   const CAST_STORAGE_TARGET = "tournament";
   const CAST_STORAGE_SEAT = "__cast__";
   const SEATS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
@@ -69,6 +62,7 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
     connectionOk: true,
     connectionKey: "connecting",
     castNames: [],
+    castDirectory: [],
     selectedCastName: "",
     castRosterDate: "",
     castRosterLoading: false,
@@ -391,10 +385,13 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
       }
       const responseOk = response?.ok === true && Array.isArray(response.names);
       state.castNames = responseOk ? response.names : [];
-      if (responseOk) state.castRosterDate = response.sheetName;
+      if (responseOk) {
+        state.castRosterDate = response.sheetName;
+        if (Array.isArray(response.directory)) state.castDirectory = response.directory;
+      }
       state.castRosterLoading = false;
       state.castRosterError = !responseOk;
-      if (!state.castNames.includes(state.selectedCastName) && !GGPL_CAST_NAMES.includes(state.selectedCastName)) {
+      if (!state.castNames.includes(state.selectedCastName) && !state.castDirectory.includes(state.selectedCastName)) {
         state.selectedCastName = "";
       }
       cleanup();
@@ -515,7 +512,7 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
           : t("selectCastFirst")}</p>
         <div class="cast-directory">
           <h4>${t("ggplCastList")}</h4>
-          ${castNameGrid(GGPL_CAST_NAMES)}
+          ${castNameGrid(state.castDirectory)}
         </div>
       </section>
     `;

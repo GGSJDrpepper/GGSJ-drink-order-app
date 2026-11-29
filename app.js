@@ -29,27 +29,6 @@
   });
   const CAST_ROSTER_URL = "https://script.google.com/macros/s/AKfycbzu1tL1BXSywd8-gsGr804Gs-r--F2Ke8Nf9W33Al2eSQvJkDcBCgeaccmD5pkb3b3A8Q/exec";
   const CAST_DAY_CUTOFF_HOUR = 6;
-  const MONTHLY_CAST_ROSTERS = {
-    month: "2026-10",
-    label: "2026年10月",
-    stores: [
-      {
-        id: "ggpl-shinjuku",
-        label: "GGPL新宿",
-        names: ["またん", "アルム", "りこ", "ZIN", "はづき", "吉川", "てあめ", "ドクペ", "かいとねこ", "でく", "くろすけ", "わこ", "キサラ", "セナ", "さわ", "なぎさ", "はく", "ぺこ", "林檎", "にこ", "ゆめ", "しぇな", "ねる", "のの", "こにゃ", "のっち", "さとる", "如月", "あお", "みず", "たいき", "ボブ", "しょーた", "けんま", "しずく"],
-      },
-      {
-        id: "clt",
-        label: "CLT",
-        names: ["かなでまる", "はづき", "吉川", "Toma", "ZIN", "ぽん", "杏", "あくた", "ヒロ", "おの", "ハヤテ", "ゆる", "すてら", "よる", "しずく", "めあ", "うどん", "みみ", "ふゆみ", "まみ", "らぴ", "月", "ちはる", "ゆうか", "ミサト", "つばさ", "うな"],
-      },
-      {
-        id: "kklp-shinjuku",
-        label: "KKLP新宿",
-        names: ["はにゃ", "マイティ", "おきた", "夜沈", "ちとせ", "めんま", "だいじゅ", "おりん", "みらい", "ゆづ", "るる", "こむぎ", "ちの", "ゆるり", "るり", "よう", "リゼ", "クロワ", "ゆるち", "とどめ", "あいり", "ゆうや", "りゅーご", "come", "OYZ"],
-      },
-    ],
-  };
   const DEFAULT_SUPABASE_URL = "https://tmnyzkycdiokahujqblt.supabase.co";
   const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_KXmZQiIc_9K74hy4EI-mng_jUYgAr_D";
   const MAX_LOCAL_HISTORY = 200;
@@ -283,6 +262,7 @@
     configDraftMenu: null,
     configDraftOptionTemplates: null,
     receptionCastNames: [],
+    receptionCastDirectory: [],
     receptionCastRosterDate: "",
     receptionCastRosterLoading: false,
     receptionCastRosterError: false,
@@ -1328,10 +1308,7 @@
     const value = String(name || "").trim();
     if (/^CLT(?:[\s　]|$)/i.test(value) || /^CLT/i.test(value)) return "clt";
     if (/^(?:KKLP|KK)(?:[\s　]|$)/i.test(value) || /^(?:KKLP|KK)/i.test(value)) return "kk";
-    const stores = MONTHLY_CAST_ROSTERS.stores;
-    if (stores.find((store) => store.id === "ggpl-shinjuku")?.names.includes(value)) return "gg";
-    if (stores.find((store) => store.id === "clt")?.names.includes(value)) return "clt";
-    if (stores.find((store) => store.id === "kklp-shinjuku")?.names.includes(value)) return "kk";
+    if (state.receptionCastDirectory.includes(value)) return "gg";
     return "other";
   }
 
@@ -1470,13 +1447,28 @@
     `;
   }
 
+  function receptionCastStores() {
+    const stores = [
+      { id: "ggpl-shinjuku", label: "GGPL新宿", names: state.receptionCastDirectory },
+      { id: "clt", label: "CLT", names: [] },
+      { id: "kklp-shinjuku", label: "KKLP新宿", names: [] },
+      { id: "other", label: "その他の出勤キャスト", names: [] },
+    ];
+    const storesByAffiliation = { clt: stores[1], kk: stores[2], other: stores[3] };
+    for (const name of state.receptionCastNames) {
+      const store = storesByAffiliation[receptionCastAffiliation(name)];
+      if (store) store.names.push(name);
+    }
+    return stores.filter((store) => store.names.length);
+  }
+
   function renderReceptionCastStores(counts, latestTimes) {
     const container = $("#receptionCastStores");
     if (!container) return;
     const openStores = new Set($$("details[open]", container).map((details) => details.dataset.castStore));
     container.innerHTML = `
-      <p class="reception-cast-store-guide">店舗別キャスト（${escapeHtml(MONTHLY_CAST_ROSTERS.label)}）</p>
-      ${MONTHLY_CAST_ROSTERS.stores.map((store) => `
+      <p class="reception-cast-store-guide">店舗別キャスト</p>
+      ${receptionCastStores().map((store) => `
         <details class="reception-cast-store" data-cast-store="${escapeHtml(store.id)}"${openStores.has(store.id) ? " open" : ""}>
           <summary>
             <span>${escapeHtml(store.label)}</span>
@@ -1508,8 +1500,8 @@
     if (!container) return;
     const openStores = new Set($$("details[open]", container).map((details) => details.dataset.castStore));
     container.innerHTML = `
-      <p class="reception-cast-store-guide">店舗別キャスト（${escapeHtml(MONTHLY_CAST_ROSTERS.label)}）</p>
-      ${MONTHLY_CAST_ROSTERS.stores.map((store) => `
+      <p class="reception-cast-store-guide">店舗別キャスト</p>
+      ${receptionCastStores().map((store) => `
         <details class="reception-cast-store" data-cast-store="${escapeHtml(store.id)}"${openStores.has(store.id) ? " open" : ""}>
           <summary>
             <span>${escapeHtml(store.label)}</span>
@@ -1549,7 +1541,10 @@
       }
       const responseOk = response?.ok === true && Array.isArray(response.names);
       state.receptionCastNames = responseOk ? response.names : [];
-      if (responseOk) state.receptionCastRosterDate = response.sheetName;
+      if (responseOk) {
+        state.receptionCastRosterDate = response.sheetName;
+        if (Array.isArray(response.directory)) state.receptionCastDirectory = response.directory;
+      }
       state.receptionCastRosterLoading = false;
       state.receptionCastRosterError = !responseOk;
       state.receptionCastRosterLoaded = responseOk;
