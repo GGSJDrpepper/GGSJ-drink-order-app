@@ -27,7 +27,7 @@
     minute: "2-digit",
     hourCycle: "h23",
   });
-  const CAST_ROSTER_URL = "https://ggpl-shinjuku-ring-deposit.netlify.app/api/ring-submit?view=cast-roster";
+  const CAST_ROSTER_URL = "https://script.google.com/macros/s/AKfycbzu1tL1BXSywd8-gsGr804Gs-r--F2Ke8Nf9W33Al2eSQvJkDcBCgeaccmD5pkb3b3A8Q/exec";
   const CAST_DAY_CUTOFF_HOUR = 6;
   const MONTHLY_CAST_ROSTERS = {
     month: "2026-10",
