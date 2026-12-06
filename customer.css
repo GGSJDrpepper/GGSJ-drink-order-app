@@ -238,13 +238,6 @@ h2 { margin-bottom: 4px; font-size: 22px; letter-spacing: 0; }
   transform: translate(-50%, -50%);
 }
 
-.poker-table-number.is-office {
-  width: 64px;
-  padding: 0 4px;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
 .poker-table-logo {
   position: absolute;
   z-index: 1;
@@ -308,16 +301,23 @@ h2 { margin-bottom: 4px; font-size: 22px; letter-spacing: 0; }
 
 .bar-counter-choice { grid-column: 1 / -1; }
 
-.poker-seat-map.is-bar-counter-selected {
+.poker-seat-map.is-bar-counter-selected,
+.poker-seat-map.is-office-selected {
   display: grid;
   min-height: 62px;
   aspect-ratio: auto;
   place-items: center;
 }
 
-.selected-bar-counter {
+.selected-bar-counter,
+.selected-office {
   width: 100%;
   min-height: 54px;
+}
+
+.selected-office {
+  display: grid;
+  place-items: center;
 }
 
 .table-choice-overlay .selection-button {
