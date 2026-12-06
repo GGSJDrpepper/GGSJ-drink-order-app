@@ -945,12 +945,17 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
       };
     }));
 
-    const { error } = await state.supabase.from("drink_orders").insert(rows);
+    let error;
+    try {
+      ({ error } = await state.supabase.from("drink_orders").insert(rows));
+    } catch (failure) {
+      error = failure;
+    }
     state.submitting = false;
     if (error) {
       console.error(error);
       renderCartDialog();
-      toast(t("sendFailed"));
+      toast(t(error.code === "42501" ? "sendPermissionFailed" : "sendFailed"));
       return;
     }
 
