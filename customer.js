@@ -221,7 +221,7 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
       `).join("")}
     `;
     const multiPaymentHint = cartCount() >= 2 ? `<small class="multi-choice-hint">${t("multipleAllowed")}</small>` : "";
-    $("#paymentChoiceLegend").innerHTML = `${t("paymentMethod")} <span>${t("required")}</span>${multiPaymentHint}`;
+    $("#paymentChoiceLegend").innerHTML = `${t("paymentMethod")} <span${officeSelected ? ' class="optional-hint"' : ""}>${t(officeSelected ? "optional" : "required")}</span>${multiPaymentHint}`;
     $("#paymentChoices").setAttribute("aria-label", t("paymentSelection"));
     $("#paymentChoices").innerHTML = PAYMENT_METHODS.map((method) => `
       <button class="selection-button${state.paymentMethods.includes(method.id) ? " active" : ""}" type="button" data-payment="${method.id}">
@@ -303,7 +303,7 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
     if (!button) return;
     const paymentMethod = button.dataset.payment;
     if (cartCount() < 2) {
-      state.paymentMethods = [paymentMethod];
+      state.paymentMethods = isOfficeSelected() && state.paymentMethods.includes(paymentMethod) ? [] : [paymentMethod];
     } else if (state.paymentMethods.includes(paymentMethod)) {
       state.paymentMethods = state.paymentMethods.filter((value) => value !== paymentMethod);
     } else if (state.paymentMethods.length < Math.min(cartCount(), PAYMENT_METHODS.length)) {
@@ -430,14 +430,12 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
     const seatLabel = state.seatNos.join("・");
     const selectedPaymentLabel = state.paymentMethods.map(paymentLabel).join("・");
     const destinationReady = hasDestination();
-    const ready = Boolean(destinationReady && state.paymentMethods.length);
+    const ready = Boolean(destinationReady && (isOfficeSelected() || state.paymentMethods.length));
+    const destination = isBarCounterSelected() ? t("barCounter") : isOfficeSelected() ? t("office") : t("tableSeat", { table: state.tableNo, seat: seatLabel });
     const guide = $("#checkoutGuide");
     if (guide) {
       guide.textContent = ready
-        ? t("selectedDestination", {
-            destination: isBarCounterSelected() ? t("barCounter") : isOfficeSelected() ? t("office") : t("tableSeat", { table: state.tableNo, seat: seatLabel }),
-            payment: selectedPaymentLabel,
-          })
+        ? selectedPaymentLabel ? t("selectedDestination", { destination, payment: selectedPaymentLabel }) : destination
         : isBarCounterSelected()
           ? t("selectPaymentAtBar")
         : isOfficeSelected()
@@ -935,7 +933,7 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
         table_no: castOrder ? state.tableNo : barCounterSelected ? "" : state.tableNo,
         seat_no: castOrder ? (isOfficeSelected() ? CAST_STORAGE_SEAT : `${CAST_STORAGE_SEAT}:${state.seatNos.join("・")}`) : barCounterSelected || isOfficeSelected() ? "" : state.seatNos.join("・"),
         payment_status: "uncollected",
-        payment_method: state.paymentMethods[currentRowIndex % state.paymentMethods.length],
+        payment_method: state.paymentMethods.length ? state.paymentMethods[currentRowIndex % state.paymentMethods.length] : "unknown",
         notes: noteParts.join(" / "),
         status: "ordered",
         made_at: null,
@@ -1036,7 +1034,7 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
   }
 
   function checkoutReady() {
-    return Boolean(hasDestination() && state.paymentMethods.length && state.cart.length && !state.submitting);
+    return Boolean(hasDestination() && (isOfficeSelected() || state.paymentMethods.length) && state.cart.length && !state.submitting);
   }
 
   function hasDestination() {
