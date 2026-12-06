@@ -4,6 +4,7 @@
   const SUPABASE_URL = "https://tmnyzkycdiokahujqblt.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_KXmZQiIc_9K74hy4EI-mng_jUYgAr_D";
   const TABLES = ["A", "B", "C", "D", "E", "F", "G", "H"];
+  const OFFICE_TABLE = "事務所";
   const BAR_COUNTER = "bar";
   const APPLICATIONS_CATEGORY_ID = "applications";
   const CAST_CATEGORY_ID = "cast-drink";
@@ -93,6 +94,7 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
   function requestedTableFromUrl() {
     const value = new URLSearchParams(window.location.search).get("table");
     const normalized = String(value || "").trim().toUpperCase();
+    if (normalized === "OFFICE") return OFFICE_TABLE;
     return TABLES.includes(normalized) ? normalized : "";
   }
 
@@ -201,7 +203,7 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
         <img class="poker-table-logo logo-right" src="./assets/logo-shinjuku-white.png" alt="">
       </div>
       ${state.tableNo ? `
-        <button class="poker-table-number" type="button" data-change-table aria-label="${t("changeTable")}">${state.tableNo}</button>
+        <button class="poker-table-number${state.tableNo === OFFICE_TABLE ? " is-office" : ""}" type="button" data-change-table aria-label="${t("changeTable")}">${state.tableNo}</button>
       ` : `
         <div class="table-choice-overlay" aria-label="${t("tableSelection")}">
           ${TABLES.map((table) => `
