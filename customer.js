@@ -187,16 +187,20 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
     const seatChoices = $("#seatChoices");
     const castOnly = isCastOnlyCart();
     const barCounterSelected = isBarCounterSelected();
+    const officeSelected = isOfficeSelected();
     seatChoices.classList.toggle("is-table-picking", !state.tableNo);
     seatChoices.classList.toggle("is-bar-counter-selected", barCounterSelected);
-    seatChoices.setAttribute("aria-label", barCounterSelected ? t("destinationSelection") : state.tableNo ? t("seatSelection") : t("tableSelection"));
-    const multiSeatHint = state.tableNo && !barCounterSelected && cartCount() >= 2
+    seatChoices.classList.toggle("is-office-selected", officeSelected);
+    seatChoices.setAttribute("aria-label", barCounterSelected || officeSelected ? t("destinationSelection") : state.tableNo ? t("seatSelection") : t("tableSelection"));
+    const multiSeatHint = state.tableNo && !barCounterSelected && !officeSelected && cartCount() >= 2
       ? `<small class="multi-seat-hint">${t("multipleAllowed")}</small>`
       : "";
-    const destinationLegend = barCounterSelected ? t("destination") : state.tableNo ? t("seatNumber") : t("table");
-    $("#seatChoiceLegend").innerHTML = `${destinationLegend} <span>${t("required")}</span>${multiSeatHint}`;
+    const destinationLegend = barCounterSelected || officeSelected ? t("destination") : state.tableNo ? t("seatNumber") : t("table");
+    $("#seatChoiceLegend").innerHTML = `${destinationLegend} ${officeSelected ? "" : `<span>${t("required")}</span>`}${multiSeatHint}`;
     seatChoices.innerHTML = barCounterSelected ? `
       <button class="selection-button selected-bar-counter active" type="button" data-change-table>${t("barCounter")}</button>
+    ` : officeSelected ? `
+      <div class="selection-button selected-office active">${t("office")}</div>
     ` : `
       <div class="poker-table-surface" aria-hidden="true">
         <img class="poker-table-logo logo-left" src="./assets/logo-shinjuku-white.png" alt="">
@@ -277,6 +281,10 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
   }
 
   function normalizeSeatSelection() {
+    if (isOfficeSelected()) {
+      state.seatNos = [];
+      return;
+    }
     if (isCastOnlyCart() && isBarCounterSelected()) {
       state.tableNo = "";
       state.seatNos = [];
@@ -421,17 +429,19 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
   function updateCheckoutState() {
     const seatLabel = state.seatNos.join("・");
     const selectedPaymentLabel = state.paymentMethods.map(paymentLabel).join("・");
-    const destinationReady = Boolean(state.tableNo && (isBarCounterSelected() || state.seatNos.length));
+    const destinationReady = hasDestination();
     const ready = Boolean(destinationReady && state.paymentMethods.length);
     const guide = $("#checkoutGuide");
     if (guide) {
       guide.textContent = ready
         ? t("selectedDestination", {
-            destination: isBarCounterSelected() ? t("barCounter") : t("tableSeat", { table: state.tableNo, seat: seatLabel }),
+            destination: isBarCounterSelected() ? t("barCounter") : isOfficeSelected() ? t("office") : t("tableSeat", { table: state.tableNo, seat: seatLabel }),
             payment: selectedPaymentLabel,
           })
         : isBarCounterSelected()
           ? t("selectPaymentAtBar")
+        : isOfficeSelected()
+          ? t("selectPaymentAtOffice")
         : state.tableNo && !state.seatNos.length
           ? t("selectSeatAtTable", { table: state.tableNo })
           : t("selectTableSeatPayment");
@@ -923,7 +933,7 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
         quantity: 1,
         target: castOrder ? CAST_STORAGE_TARGET : barCounterSelected ? "bar" : "ring",
         table_no: castOrder ? state.tableNo : barCounterSelected ? "" : state.tableNo,
-        seat_no: castOrder ? `${CAST_STORAGE_SEAT}:${state.seatNos.join("・")}` : barCounterSelected ? "" : state.seatNos.join("・"),
+        seat_no: castOrder ? (isOfficeSelected() ? CAST_STORAGE_SEAT : `${CAST_STORAGE_SEAT}:${state.seatNos.join("・")}`) : barCounterSelected || isOfficeSelected() ? "" : state.seatNos.join("・"),
         payment_status: "uncollected",
         payment_method: state.paymentMethods[currentRowIndex % state.paymentMethods.length],
         notes: noteParts.join(" / "),
@@ -948,7 +958,7 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
     const seat = state.seatNos.join("・");
     state.cart = [];
     $("#cartDialog").close();
-    $("#successTable").textContent = barCounterSelected ? t("barCounter") : t("successTable", { table, seat });
+    $("#successTable").textContent = barCounterSelected ? t("barCounter") : isOfficeSelected() ? t("office") : t("successTable", { table, seat });
     $("#successDialog").showModal();
     renderMenu();
     renderCartDock();
@@ -1021,8 +1031,11 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
   }
 
   function checkoutReady() {
-    const destinationReady = Boolean(state.tableNo && (isBarCounterSelected() || state.seatNos.length));
-    return Boolean(destinationReady && state.paymentMethods.length && state.cart.length && !state.submitting);
+    return Boolean(hasDestination() && state.paymentMethods.length && state.cart.length && !state.submitting);
+  }
+
+  function hasDestination() {
+    return Boolean(state.tableNo && (isBarCounterSelected() || isOfficeSelected() || state.seatNos.length));
   }
 
   function paymentLabel(value) {
@@ -1032,6 +1045,10 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
 
   function isBarCounterSelected() {
     return state.tableNo === BAR_COUNTER;
+  }
+
+  function isOfficeSelected() {
+    return state.tableNo === OFFICE_TABLE;
   }
 
   function formatPrice(value) {
