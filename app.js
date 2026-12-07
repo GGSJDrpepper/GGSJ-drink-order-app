@@ -3563,15 +3563,22 @@
     if (!badge) return;
     const openOrders = state.orders.filter((order) => !["served", "canceled"].includes(order.status));
     const pendingApplications = state.ringNotifications.filter((item) => !item.acknowledged_at && isRingNotificationVisible(item));
+    const ringTables = [...new Set(pendingApplications.map((item) => /^[A-H]$/.test(item.table_no || "") ? item.table_no : "?"))].sort();
     const totalCount = count + pendingApplications.length;
     const hasCriticalOrder = openOrders.some((order) => minutesSince(order.created_at) >= 10)
       || pendingApplications.some((item) => minutesSince(item.created_at) >= 10);
     const barButton = $("#headerBarButton");
-    badge.hidden = totalCount === 0;
-    badge.textContent = totalCount > 99 ? "99+" : String(totalCount);
+    badge.hidden = count === 0;
+    badge.textContent = count > 99 ? "99+" : String(count);
+    const ringBadge = $("#barRingTables");
+    if (ringBadge) {
+      ringBadge.hidden = ringTables.length === 0;
+      ringBadge.innerHTML = ringTables.map((table) => `<span class="bar-ring-table" title="リング預かり ${table}卓">${table}</span>`).join("");
+      ringBadge.setAttribute("aria-label", `未確認のリング預かり申請: ${ringTables.join("・")}卓`);
+    }
     barButton?.classList.toggle("has-waiting-orders", totalCount > 0 && !hasCriticalOrder);
     barButton?.classList.toggle("has-critical-orders", totalCount > 0 && hasCriticalOrder);
-    barButton?.setAttribute("aria-label", totalCount ? `バー、未対応${totalCount}件` : "バー");
+    barButton?.setAttribute("aria-label", totalCount ? `バー、未提供ドリンク${count}件、未確認リング預かり${pendingApplications.length}件${ringTables.length ? `（${ringTables.join("・")}卓）` : ""}` : "バー");
   }
 
   function renderRingNotifications() {
