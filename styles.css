@@ -256,6 +256,30 @@ button {
   display: none;
 }
 
+.bar-ring-tables {
+  display: grid;
+  grid-template-columns: repeat(4, 18px);
+  gap: 2px;
+  margin-left: 7px;
+  pointer-events: none;
+}
+
+.bar-ring-tables[hidden] { display: none; }
+
+.bar-ring-table {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #d62b30;
+  border-radius: 50%;
+  background: #fff;
+  color: #b71920;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+
 #currentViewLabel {
   font-size: 1rem;
   font-weight: 850;
