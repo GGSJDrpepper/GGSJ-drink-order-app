@@ -12,10 +12,10 @@
     <link rel="preload" as="audio" href="./sounds/bell-accent16-high.mp3">
     <link rel="preload" as="audio" href="./sounds/ramen-stall-entrance.mp3">
     <link rel="preload" as="audio" href="./sounds/nurse-call.mp3">
-    <link rel="stylesheet" href="./styles.css?v=staff-auth-1">
+    <link rel="stylesheet" href="./styles.css?v=ring-table-badge-1">
     <script defer src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <script defer src="https://unpkg.com/lucide@latest"></script>
-    <script defer src="./app.js?v=cast-directory-1"></script>
+    <script defer src="./app.js?v=ring-table-badge-1"></script>
   </head>
   <body>
     <main id="staffLogin" class="staff-login">
@@ -43,6 +43,7 @@
           </div>
           <button id="headerBarButton" class="header-view-button" type="button">
             <span>バー</span>
+            <span id="barRingTables" class="bar-ring-tables" aria-label="未確認のリング預かり申請" hidden></span>
             <span id="barOrderBadge" class="bar-order-badge" aria-label="未提供オーダー数" hidden></span>
           </button>
         </div>
