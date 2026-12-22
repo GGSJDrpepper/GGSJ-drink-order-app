@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="./styles.css?v=ring-table-badge-1">
     <script defer src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <script defer src="https://unpkg.com/lucide@latest"></script>
-    <script defer src="./app.js?v=ring-table-badge-1"></script>
+    <script defer src="./app.js?v=mobile-order-sound-1"></script>
   </head>
   <body>
     <main id="staffLogin" class="staff-login">
@@ -429,6 +429,25 @@
                   </select>
                 </label>
                 <button class="button button-quiet" type="button" data-sound-preview="cast">
+                  <i data-lucide="volume-2" aria-hidden="true"></i>
+                  <span>試聴</span>
+                </button>
+              </div>
+              <div class="sound-category-setting">
+                <strong>お客様モバイルオーダー</strong>
+                <label class="sound-choice-field">
+                  <span>効果音</span>
+                  <select data-sound-choice="mobile">
+                    <option value="news-title">ニュースタイトル表示</option>
+                    <option value="decision-button">決定ボタン</option>
+                    <option value="decision-button-51" selected>決定ボタンを押す51</option>
+                    <option value="level-up">レベルアップ</option>
+                    <option value="bell">ベル（高音）</option>
+                    <option value="ramen-stall">ラーメン屋台登場</option>
+                    <option value="nurse-call">ナースコール</option>
+                  </select>
+                </label>
+                <button class="button button-quiet" type="button" data-sound-preview="mobile">
                   <i data-lucide="volume-2" aria-hidden="true"></i>
                   <span>試聴</span>
                 </button>

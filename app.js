@@ -38,6 +38,7 @@
     { id: "news-title", label: "ニュースタイトル表示", url: "./sounds/news-title.mp3" },
     { id: "decision-button", label: "決定ボタン", url: "./sounds/decision-button.mp3" },
     { id: "decision-button-40", label: "決定ボタンを押す40", url: "./sounds/decision-button-40.mp3" },
+    { id: "decision-button-51", label: "決定ボタンを押す51", url: "./sounds/decision-button-51.mp3" },
     { id: "level-up", label: "レベルアップ", url: "./sounds/level-up.mp3" },
     { id: "bell", label: "ベル（高音）", url: "./sounds/bell-accent16-high.mp3", gain: 1.8 },
     { id: "ramen-stall", label: "ラーメン屋台登場", url: "./sounds/ramen-stall-entrance.mp3" },
@@ -48,6 +49,7 @@
     { id: "alcohol", label: "アルコール" },
     { id: "food", label: "フード" },
     { id: "cast", label: "キャスドリ" },
+    { id: "mobile", label: "お客様モバイルオーダー", defaultChoice: "decision-button-51" },
     { id: "ring", label: "リング預かり申請", defaultChoice: "decision-button-40" },
     { id: "unmade10", label: "未作成（ドリンク10分・フード15分）", defaultChoice: "nurse-call" },
   ];
@@ -3312,7 +3314,8 @@
 
   function notifyNewOrder(order) {
     if (state.view === "bar") {
-      if (state.soundEnabled) playChime(state.soundChoices[soundCategoryForOrder(order)]);
+      const category = order.source === "table" ? "mobile" : soundCategoryForOrder(order);
+      if (state.soundEnabled) playChime(state.soundChoices[category]);
     }
   }
 
