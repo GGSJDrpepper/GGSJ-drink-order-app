@@ -905,6 +905,22 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
     renderCartDialog();
   }
 
+  // A store day begins at 06:00 JST. Do not link browsers across days.
+  function orderBrowserId(startedAt) {
+    const day = new Date(startedAt + (9 - CAST_DAY_CUTOFF_HOUR) * 3600000)
+      .toISOString().slice(0, 10);
+    const key = "ggsj.mobileOrderDay";
+    try {
+      const saved = localStorage.getItem(key) || "";
+      if (saved.startsWith(day + ":") && /^[a-f0-9]{12}$/.test(saved.slice(11))) return saved.slice(11);
+      const id = crypto.randomUUID().replaceAll("-", "").slice(0, 12);
+      localStorage.setItem(key, day + ":" + id);
+      return id;
+    } catch {
+      return null;
+    }
+  }
+
   async function submitOrder() {
     if (!checkoutReady()) {
       toast(t("selectDestinationPayment"));
@@ -914,6 +930,11 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
     state.submitting = true;
     renderCartDialog();
     const startedAt = Date.now();
+    const submission = isOfficeSelected() ? null : {
+      browserId: orderBrowserId(startedAt),
+      cartId: crypto.randomUUID(),
+      sentAt: startedAt,
+    };
     const barCounterSelected = isBarCounterSelected();
     let rowIndex = 0;
     const rows = state.cart.flatMap((item) => Array.from({ length: item.quantity }, (_, index) => {
@@ -939,7 +960,9 @@ iPhone：Safari Android：Chrome 認証が完了すると、GameID上のアイ�
         made_at: null,
         served_at: null,
         paid_at: null,
-        events: [{ type: "ordered", at: now }],
+        events: [submission
+          ? { type: "ordered", at: now, ...submission, category: item.categoryId }
+          : { type: "ordered", at: now }],
       };
     }));
 
